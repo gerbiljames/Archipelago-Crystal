@@ -1796,3 +1796,39 @@ good_luck:
     - |
       Good luck on the
       run, <player>!
+
+trashy_man:
+  caller: withheld
+  script:
+    - |
+      I AM VERY
+      DISGUSTED
+    - |
+      WITH THE TRASHY
+      MAN.
+    - |
+      IN SPITE OF
+      THE MONSTER, AND
+      THE COACH,
+    - |
+      ONLY TRASHY, I
+      WILL BEAT DOWN
+      THEM ALL.
+    - |
+      FOR THIS I MUST
+      STRENGTHEN MYSELF.
+    - |
+      THE MONSTER IS
+      THE SAME TOO,
+      COLLECT ALL THE
+    - |
+      TRASHY, RIGHTEOUS
+      FELLOW ALL ARE
+      UNPARDONABLE.
+    - |
+      YOU DON'T
+      AFFECT ME.
+    - |
+      THE TRASHY
+      STROLLING
+      IS AN EYESORE.
