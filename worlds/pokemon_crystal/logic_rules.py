@@ -16,6 +16,8 @@ if TYPE_CHECKING:
 
 GAME = crystal_data.manifest.game
 
+CrystalRule = Rule["PokemonCrystalWorld"]
+
 # Order matches the ROM's badge bits: Johto first, then Kanto
 BADGE_ITEMS = {
     "zephyr": "Zephyr Badge",
