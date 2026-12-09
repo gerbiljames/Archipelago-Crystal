@@ -257,21 +257,6 @@ class ResolvedRule(Rule["PokemonCrystalWorld"], game=GAME):
 
 
 @dataclasses.dataclass()
-class HasBadges(Rule["PokemonCrystalWorld"], game=GAME):
-    """Player has `count` distinct badges, or only Johto's eight when `johto_only`."""
-
-    count: int
-    johto_only: bool = False
-
-    @override
-    def _instantiate(self, world: "PokemonCrystalWorld") -> Rule.Resolved:
-        badges = list(BADGE_ITEMS.values())
-        if self.johto_only:
-            badges = badges[:8]
-        return HasFromListUnique(*badges, count=self.count).resolve(world)
-
-
-@dataclasses.dataclass()
 class HasGyms(Rule["PokemonCrystalWorld"], game=GAME):
     """Player has beaten `count` distinct gym leaders."""
 

@@ -2,12 +2,12 @@ from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from BaseClasses import CollectionState, Entrance
-from rule_builder.rules import Rule, Has, HasAll, HasAny, HasFromListUnique, True_, False_, And, Or, \
+from rule_builder.rules import Rule, Has, HasAll, HasAny, HasFromListUnique, HasGroupUnique, True_, False_, And, Or, \
     CanReachRegion, CanReachLocation
 from worlds.generic.Rules import add_rule as _ap_add_rule, CollectionRule
 from .battle_tower_data import BATTLE_TOWER_NUM_TIERS, BATTLE_TOWER_UBERS_TIER
 from .logic_rules import HasNPokemon, HasDexCount, HasSpeciesDex, HasRequestSlot, HasTradeRequest, GlitchedLogic, \
-    CanUseHM, CanUseFieldMove, HasHMBadge, HasBadges, HasGyms, ResolvedRule, BADGE_ITEMS
+    CanUseHM, CanUseFieldMove, HasHMBadge, HasGyms, ResolvedRule, BADGE_ITEMS
 from .data import data, EvolutionType, EvolutionData, FishingRodType, EncounterKey, LogicalAccess, EncounterType, \
     FishTimeOfDay
 from .evolution import evolution_location_name
@@ -309,48 +309,50 @@ class PokemonCrystalLogic:
             rule = rule & Has("EVENT_RESTORED_POWER_TO_KANTO")
         return rule
 
-    def _badges_or_gyms(self, badges: bool, count: int) -> Rule:
-        return HasBadges(count) if badges else HasGyms(count)
+    def _badges_or_gyms(self, badges: bool, count: int) -> Rule["PokemonCrystalWorld"]:
+        if badges:
+            return HasGroupUnique("Badges", count)
+        return HasGyms(count)
 
-    def has_rockets_requirement(self) -> Rule:
+    def has_rockets_requirement(self) -> Rule["PokemonCrystalWorld"]:
         return self._badges_or_gyms(
             self.options.radio_tower_requirement == RadioTowerRequirement.option_badges,
             self.options.radio_tower_count.value)
 
-    def has_route_44_access(self) -> Rule:
+    def has_route_44_access(self) -> Rule["PokemonCrystalWorld"]:
         return self._badges_or_gyms(
             self.options.route_44_access_requirement == Route44AccessRequirement.option_badges,
             self.options.route_44_access_count.value)
 
-    def has_victory_road_requirement(self) -> Rule:
+    def has_victory_road_requirement(self) -> Rule["PokemonCrystalWorld"]:
         count = self.options.victory_road_count.value
         if self.options.victory_road_requirement == VictoryRoadRequirement.option_gyms:
             return self._badges_or_gyms(False, count)
         elif self.options.victory_road_requirement == VictoryRoadRequirement.option_badges:
             return self._badges_or_gyms(True, count)
         else:
-            return HasBadges(count, johto_only=True)
+            return HasGroupUnique("Johto Badges", count)
 
-    def has_elite_four_requirement(self) -> Rule:
+    def has_elite_four_requirement(self) -> Rule["PokemonCrystalWorld"]:
         count = self.options.elite_four_count.value
         if self.options.elite_four_requirement == EliteFourRequirement.option_gyms:
             return self._badges_or_gyms(False, count)
         elif self.options.elite_four_requirement == EliteFourRequirement.option_badges:
             return self._badges_or_gyms(True, count)
         else:
-            return HasBadges(count, johto_only=True)
+            return HasGroupUnique("Johto Badges", count)
 
-    def has_red_requirement(self) -> Rule:
+    def has_red_requirement(self) -> Rule["PokemonCrystalWorld"]:
         return self._badges_or_gyms(
             self.options.red_requirement != RedRequirement.option_gyms,
             self.options.red_count.value)
 
-    def has_mt_silver_requirement(self) -> Rule:
+    def has_mt_silver_requirement(self) -> Rule["PokemonCrystalWorld"]:
         return self._badges_or_gyms(
             self.options.mt_silver_requirement != MtSilverRequirement.option_gyms,
             self.options.mt_silver_count.value)
 
-    def has_route_22_access_requirement(self) -> Rule:
+    def has_route_22_access_requirement(self) -> Rule["PokemonCrystalWorld"]:
         if self.options.route_22_access_requirement == Route22AccessRequirement.option_wake_snorlax:
             return Has("EVENT_FOUGHT_SNORLAX")
         elif self.options.route_22_access_requirement == Route22AccessRequirement.option_badges:
@@ -360,7 +362,7 @@ class PokemonCrystalLogic:
         else:
             return Has("EVENT_BEAT_ELITE_FOUR")
 
-    def has_route_32_condition(self) -> Rule:
+    def has_route_32_condition(self) -> Rule["PokemonCrystalWorld"]:
         if self.options.route_32_condition == Route32Condition.option_egg_from_aide:
             return Has("EVENT_GOT_TOGEPI_EGG_FROM_ELMS_AIDE")
         elif self.options.route_32_condition == Route32Condition.option_any_badge:
