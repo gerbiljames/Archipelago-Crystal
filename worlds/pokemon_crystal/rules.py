@@ -7,7 +7,7 @@ from rule_builder.rules import Rule, Has, HasAll, HasAny, HasFromListUnique, Tru
 from worlds.generic.Rules import add_rule as _ap_add_rule, CollectionRule
 from .battle_tower_data import BATTLE_TOWER_NUM_TIERS, BATTLE_TOWER_UBERS_TIER
 from .logic_rules import HasNPokemon, HasDexCount, HasSpeciesDex, HasRequestSlot, HasTradeRequest, GlitchedLogic, \
-    CanUseHM, CanUseFieldMove, HasHMBadge, HasBadges, HasGyms, ResolvedRule
+    CanUseHM, CanUseFieldMove, HasHMBadge, HasBadges, HasGyms, ResolvedRule, BADGE_ITEMS
 from .data import data, EvolutionType, EvolutionData, FishingRodType, EncounterKey, LogicalAccess, EncounterType, \
     FishTimeOfDay
 from .evolution import evolution_location_name
@@ -17,7 +17,7 @@ from .options import Goal, JohtoOnly, Route32Condition, UndergroundsRequirePower
     BlackthornDarkCaveAccess, NationalParkAccess, Route22AccessRequirement, Route3Access, BreedingMethodsRequired, \
     MtSilverRequirement, FreeFlyLocation, HMBadgeRequirements, VictoryRoadRequirement, EliteFourRequirement, \
     RedRequirement, \
-    Route44AccessRequirement, RandomizeBadges, RadioTowerRequirement, PokemonCrystalOptions, Shopsanity, \
+    Route44AccessRequirement, RadioTowerRequirement, PokemonCrystalOptions, Shopsanity, \
     RequireItemfinder, Route42Access, RedGyaradosAccess, PhoneCallMode, Route30Access, \
     SouthKantoCondition, RemoveBadgeRequirement, WildEncounterMethodsRequired, SaffronGatehouseTea, \
     VanillaEventChains, Route12Access
@@ -215,13 +215,9 @@ class PokemonCrystalLogic:
     pokemon_hm_use: dict[str, list[str]]
     compatible_hm_pokemon: dict[str, list[str]]
 
-    badge_items: dict[str, str]
     hm_badge_requirements_johto: dict[str, tuple]
     hm_badge_requirements_kanto: dict[str, tuple]
     gym_events: dict[str, str]
-
-    map_card_fly_unlocks: tuple
-    expn_components: tuple
 
     fishing_rod_rules: dict[FishingRodType, Rule]
 
@@ -242,47 +238,6 @@ class PokemonCrystalLogic:
 
         self.player = world.player
         self.options = world.options
-
-        if self.options.randomize_badges == RandomizeBadges.option_vanilla:
-            self.badge_items = {
-                "zephyr": "EVENT_ZEPHYR_BADGE_FROM_FALKNER",
-                "hive": "EVENT_HIVE_BADGE_FROM_BUGSY",
-                "plain": "EVENT_PLAIN_BADGE_FROM_WHITNEY",
-                "fog": "EVENT_FOG_BADGE_FROM_MORTY",
-                "mineral": "EVENT_MINERAL_BADGE_FROM_JASMINE",
-                "storm": "EVENT_STORM_BADGE_FROM_CHUCK",
-                "glacier": "EVENT_GLACIER_BADGE_FROM_PRYCE",
-                "rising": "EVENT_RISING_BADGE_FROM_CLAIR" if VanillaEventChains.CLAIR in world.options.vanilla_event_chains.value else "EVENT_RISING_BADGE_FROM_CLAIR_GYM",
-
-                "boulder": "EVENT_BOULDER_BADGE_FROM_BROCK",
-                "cascade": "EVENT_CASCADE_BADGE_FROM_MISTY",
-                "thunder": "EVENT_THUNDER_BADGE_FROM_LTSURGE",
-                "rainbow": "EVENT_RAINBOW_BADGE_FROM_ERIKA",
-                "soul": "EVENT_SOUL_BADGE_FROM_JANINE",
-                "marsh": "EVENT_MARSH_BADGE_FROM_SABRINA",
-                "volcano": "EVENT_VOLCANO_BADGE_FROM_BLAINE",
-                "earth": "EVENT_EARTH_BADGE_FROM_BLUE"
-            }
-        else:
-            self.badge_items = {
-                "zephyr": "Zephyr Badge",
-                "hive": "Hive Badge",
-                "plain": "Plain Badge",
-                "fog": "Fog Badge",
-                "mineral": "Mineral Badge",
-                "storm": "Storm Badge",
-                "glacier": "Glacier Badge",
-                "rising": "Rising Badge",
-
-                "boulder": "Boulder Badge",
-                "cascade": "Cascade Badge",
-                "thunder": "Thunder Badge",
-                "rainbow": "Rainbow Badge",
-                "soul": "Soul Badge",
-                "marsh": "Marsh Badge",
-                "volcano": "Volcano Badge",
-                "earth": "Earth Badge"
-            }
 
         self.gym_events = {
             "falkner": "EVENT_BEAT_FALKNER",
@@ -318,26 +273,6 @@ class PokemonCrystalLogic:
                 self.hm_badge_requirements_johto[hm] = johto
                 self.hm_badge_requirements_kanto[hm] = kanto
 
-        if world.options.randomize_pokegear:
-            self.map_card_fly_unlocks = ("Map Card", "Pokegear")
-            self.expn_components = ("Pokegear", "Radio Card", "EXPN Card")
-            if world.options.phone_call_mode == PhoneCallMode.option_simple:
-                self.phone_call_components = ("Pokegear", "Phone Card")
-            else:
-                self.phone_call_components = ("Pokegear", "Phone Card", "EVENT_CHANGE_DST")
-        else:
-            self.map_card_fly_unlocks = ("EVENT_GOT_MAP_CARD", "EVENT_GOT_POKEGEAR")
-            self.expn_components = ("EVENT_GOT_POKEGEAR", "EVENT_GOT_RADIO_CARD", "EVENT_GOT_EXPN_CARD")
-            if world.options.phone_call_mode == PhoneCallMode.option_simple:
-                self.phone_call_components = ("EVENT_GOT_POKEGEAR", "EVENT_GOT_PHONE_CARD")
-            else:
-                self.phone_call_components = ("EVENT_GOT_POKEGEAR", "EVENT_GOT_PHONE_CARD", "EVENT_CHANGE_DST")
-
-        if world.options.randomize_pokedex:
-            self.pokedex = "Pokedex"
-        else:
-            self.pokedex = "EVENT_GOT_POKEDEX"
-
         if world.options.progressive_rods:
             self.fishing_rod_rules = {
                 FishingRodType.Old: Has("Progressive Rod"),
@@ -352,7 +287,9 @@ class PokemonCrystalLogic:
             }
 
     def can_phone_call(self) -> Rule:
-        return HasAll(*self.phone_call_components)
+        if self.options.phone_call_mode == PhoneCallMode.option_simple:
+            return HasAll("Pokegear", "Phone Card")
+        return HasAll("Pokegear", "Phone Card", "EVENT_CHANGE_DST")
 
     def can_fish(self) -> Rule:
         return Or(*self.fishing_rod_rules.values())
@@ -431,7 +368,7 @@ class PokemonCrystalLogic:
         elif self.options.route_32_condition == Route32Condition.option_any_gym:
             return self._badges_or_gyms(False, 1)
         elif self.options.route_32_condition == Route32Condition.option_zephyr_badge:
-            return Has(self.badge_items["zephyr"])
+            return Has("Zephyr Badge")
         else:
             return True_()
 
@@ -564,7 +501,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
                                                  FreeFlyLocation.option_map_card):
         from .regions import _get_fly_dest_region
         map_card_dest = _get_fly_dest_region(world, world.map_card_fly_location)
-        add_rule(get_entrance(f"Free Fly {map_card_dest}"), HasAll(*world.logic.map_card_fly_unlocks))
+        add_rule(get_entrance(f"Free Fly {map_card_dest}"), HasAll("Map Card", "Pokegear"))
 
     def fly_unlock_rule(fr, flypoint):
         items = [f"Fly {data.fly_regions[flypoint - 1].name}", f"Fly Unlock {flypoint}"]
@@ -585,11 +522,11 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
     set_rule(get_location("EVENT_GAVE_MYSTERY_EGG_TO_ELM"), Has("Mystery Egg"))
     set_rule(get_location("Elm's Lab - Everstone from Elm"), Has("EVENT_GOT_TOGEPI_EGG_FROM_ELMS_AIDE"))
     set_rule(get_location("Elm's Lab - Gift from Aide after returning Mystery Egg"), Has("Mystery Egg"))
-    set_rule(get_location("Elm's Lab - Master Ball from Elm"), Has(world.logic.badge_items["rising"]))
+    set_rule(get_location("Elm's Lab - Master Ball from Elm"), Has("Rising Badge"))
     set_rule(get_location("Elm's Lab - S.S. Ticket from Elm"), Has("EVENT_BEAT_ELITE_FOUR"))
 
     # Route 29
-    set_rule(get_location("Route 29 - Pink Bow from Tuscany"), Has(world.logic.badge_items["zephyr"]))
+    set_rule(get_location("Route 29 - Pink Bow from Tuscany"), Has("Zephyr Badge"))
 
     # Route 30
     if world.options.route_30_access == Route30Access.option_mr_pokemon:
@@ -621,7 +558,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
                 tier_rule = HasAll(*trainer.tier_gates[:i + 1])
                 if trainer.pokemon_request_slot is not None:
                     slot = trainer.pokemon_request_slot
-                    rule = tier_rule & world.logic.can_phone_call() & HasRequestSlot(slot) & Has(world.logic.pokedex)
+                    rule = tier_rule & world.logic.can_phone_call() & HasRequestSlot(slot) & Has("Pokedex")
                 else:
                     rule = tier_rule & world.logic.can_phone_call()
                 safe_set_location_rule(rematch_location_name(trainer, i), rule)
@@ -725,7 +662,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
     set_rule(get_entrance("REGION_ROUTE_32:NORTH -> REGION_ROUTE_32:SOUTH"), route_32_access_rule)
     set_rule(get_entrance("REGION_ROUTE_32:SOUTH -> REGION_ROUTE_32:NORTH"), route_32_access_rule)
 
-    set_rule(get_location("Route 32 - Miracle Seed from Man in North"), Has(world.logic.badge_items["zephyr"]))
+    set_rule(get_location("Route 32 - Miracle Seed from Man in North"), Has("Zephyr Badge"))
     set_rule(get_location("Route 32 - TM05 from Roar Guy"), CanUseHM(CanUseHM.CUT))
 
     # Union Cave
@@ -793,8 +730,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
         set_rule(get_entrance("REGION_KURTS_HOUSE -> REGION_MART_KURTS_BALLS"), Has("EVENT_CLEARED_SLOWPOKE_WELL"))
 
         for color in ("Red", "Grn", "Blu", "Ylw", "Blk", "Wht", "Pnk"):
-            required = f"{color} Apricorn" if world.options.randomize_berry_trees else f"EVENT_{color.upper()}_APRICORN"
-            set_rule(get_location(f"Azalea Town - Kurt's Ball Shop - {color} Apricorn"), Has(required))
+            set_rule(get_location(f"Azalea Town - Kurt's Ball Shop - {color} Apricorn"), Has(f"{color} Apricorn"))
 
     set_rule(get_location("Charcoal Kiln - Charcoal"), Has("EVENT_HERDED_FARFETCHD"))
 
@@ -826,7 +762,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
         set_rule(get_location("Route 34 - Leaf Stone from Gina"), world.logic.can_phone_call())
 
     # Goldenrod City
-    set_rule(get_location("Goldenrod City - Squirtbottle from Flower Shop"), Has(world.logic.badge_items["plain"]))
+    set_rule(get_location("Goldenrod City - Squirtbottle from Flower Shop"), Has("Plain Badge"))
     set_rule(get_location("Goldenrod City - Post-E4 GS Ball from Trade Corner Receptionist"),
              Has("EVENT_BEAT_ELITE_FOUR"))
     set_static_rule("Eevee", Has("EVENT_MET_BILL"))
@@ -908,7 +844,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
 
     if world.options.randomize_phone_call_items and world.options.randomize_pokemon_requests.shuffles_items:
         set_rule(get_location("National Park - Nugget from Beverly"),
-                 world.logic.can_phone_call() & HasRequestSlot(5) & Has(world.logic.pokedex))
+                 world.logic.can_phone_call() & HasRequestSlot(5) & Has("Pokedex"))
 
     if WildEncounterMethodsRequired.BUG_CATCHING_CONTEST not in world.options.wild_encounter_methods_required and world.is_universal_tracker:
         for i in range(len(world.generated_contest)):
@@ -970,7 +906,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
     # Route 39
     if world.options.randomize_phone_call_items and world.options.randomize_pokemon_requests.shuffles_items:
         set_rule(get_location("Route 39 - Nugget from Derek"),
-                 world.logic.can_phone_call() & HasRequestSlot(6) & Has(world.logic.pokedex))
+                 world.logic.can_phone_call() & HasRequestSlot(6) & Has("Pokedex"))
 
     # Route 39 Moomoo Farm - items require healing Miltank in the barn first
     healed_moomoo_rule = Has("EVENT_HEALED_MOOMOO")
@@ -1188,7 +1124,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
 
     if world.options.randomize_phone_call_items and world.options.randomize_pokemon_requests.shuffles_items:
         set_rule(get_location("Route 43 - Pink Bow from Tiffany"),
-                 world.logic.can_phone_call() & HasRequestSlot(7) & Has(world.logic.pokedex))
+                 world.logic.can_phone_call() & HasRequestSlot(7) & Has("Pokedex"))
 
     # Lake of Rage
     if world.options.red_gyarados_access == RedGyaradosAccess.option_whirlpool:
@@ -1205,7 +1141,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
 
     if world.options.randomize_pokemon_requests.shuffles_items:
         set_rule(get_location("Lake of Rage - Magikarp Prize"),
-                 Has("MAGIKARP") & Has("EVENT_CLEARED_ROCKET_HIDEOUT") & Has(world.logic.pokedex))
+                 Has("MAGIKARP") & Has("EVENT_CLEARED_ROCKET_HIDEOUT") & Has("Pokedex"))
 
     # Route 44
     set_rule(get_entrance("REGION_ROUTE_44 -> REGION_ROUTE_44:WATER"), CanUseHM(CanUseHM.SURF))
@@ -1411,8 +1347,8 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
 
         # Route 3
         if world.options.route_3_access.value == Route3Access.option_boulder_badge:
-            set_rule(get_entrance("REGION_PEWTER_CITY -> REGION_ROUTE_3"), Has(world.logic.badge_items["boulder"]))
-            set_rule(get_entrance("REGION_ROUTE_3 -> REGION_PEWTER_CITY"), Has(world.logic.badge_items["boulder"]))
+            set_rule(get_entrance("REGION_PEWTER_CITY -> REGION_ROUTE_3"), Has("Boulder Badge"))
+            set_rule(get_entrance("REGION_ROUTE_3 -> REGION_PEWTER_CITY"), Has("Boulder Badge"))
 
         if hidden():
             set_rule(get_location("Mount Moon Square - Hidden Item under Rock"),
@@ -1460,9 +1396,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
         set_rule(get_location("Power Plant - TM07 from Manager"), Has("EVENT_RESTORED_POWER_TO_KANTO"))
 
         # Lavender
-        if world.options.randomize_pokegear or world.options.remote_items:
-            set_rule(get_location("Lavender Radio Tower - EXPN Card"), Has("EVENT_RESTORED_POWER_TO_KANTO"))
-        set_rule(get_location("EVENT_GOT_EXPN_CARD"), Has("EVENT_RESTORED_POWER_TO_KANTO"))
+        set_rule(get_location("Lavender Radio Tower - EXPN Card"), Has("EVENT_RESTORED_POWER_TO_KANTO"))
 
         # Route 12
         if world.options.route_12_access:
@@ -1494,7 +1428,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
         if lock_kanto_gyms:
             set_rule(get_entrance("REGION_VERMILION_CITY:GYM_ENTRANCE -> REGION_VERMILION_GYM"), kanto_gyms_access)
 
-        kanto_badges = list(world.logic.badge_items.values())[8:]
+        kanto_badges = list(BADGE_ITEMS.values())[8:]
         set_rule(get_location("Vermilion City - HP Up from Man nowhere near PokeCenter"), HasAll(*kanto_badges))
 
         set_rule(get_location("Vermilion City - Lost Item from Guy in Fan Club"), Has("EVENT_RESTORED_POWER_TO_KANTO"))
@@ -1503,7 +1437,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
             add_rule(get_location("Vermilion City - Lost Item from Guy in Fan Club"),
                      Has("EVENT_MET_COPYCAT_FOUND_OUT_ABOUT_LOST_ITEM"))
 
-        has_expn = HasAll(*world.logic.expn_components)
+        has_expn = HasAll("Pokegear", "Radio Card", "EXPN Card")
         set_rule(get_location("EVENT_FOUGHT_SNORLAX"), has_expn)
         set_static_rule("Snorlax", has_expn)
 
@@ -1647,7 +1581,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
 
             for i, location in enumerate(bills_grandpa_locations):
                 set_rule(get_location(location),
-                         And(*[HasRequestSlot(j) for j in range(i + 1)], Has(world.logic.pokedex)))
+                         And(*[HasRequestSlot(j) for j in range(i + 1)], Has("Pokedex")))
 
     if Goal.UNOWN_HUNT in world.options.goal:
         for location, unown in world.generated_unown_signs.items():
@@ -1657,7 +1591,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
 
     trade_gate: Rule = True_() if world.options.trades_required else GlitchedLogic()
     for trade_id in world.generated_trades:
-        safe_set_location_rule(trade_id, HasTradeRequest(trade_id) & Has(world.logic.pokedex) & trade_gate)
+        safe_set_location_rule(trade_id, HasTradeRequest(trade_id) & Has("Pokedex") & trade_gate)
 
     if world.options.randomize_lucky_number_show:
         prize_labels = ["Radio Tower 1F - Lucky Number Show 1st Prize",
@@ -1666,7 +1600,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
         for i, trade_id in enumerate(world.generated_lucky_number_trades):
             # Trade-access event lives in the trade's region (region reach is free); gate it on the species.
             safe_set_location_rule(
-                f"Lucky Number Trade {i + 1}", HasTradeRequest(trade_id) & Has(world.logic.pokedex))
+                f"Lucky Number Trade {i + 1}", HasTradeRequest(trade_id) & Has("Pokedex"))
             # Prize requires winning the corresponding trade-access event.
             safe_set_location_rule(prize_labels[i], Has(f"Lucky Number Trade {i + 1}"))
 
@@ -1686,7 +1620,7 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
                 add_rule(get_entrance(f"{region.name} -> {region.name}:GRASS"), rule)
 
     if world.options.dexsanity or world.options.dexcountsanity:
-        set_rule(get_entrance("Menu -> Pokedex"), Has(world.logic.pokedex))
+        set_rule(get_entrance("Menu -> Pokedex"), Has("Pokedex"))
 
     for pokemon_id in world.generated_dexsanity:
         pokemon_data = world.generated_pokemon[pokemon_id]
@@ -1743,12 +1677,11 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
             set_rule(get_location("EVENT_BEAT_ALL_BATTLE_TOWER_TIERS"), HasAll(*tier_events))
 
     precollected_tod = world.precollected_tod
-    pokegear_name = "Pokegear" if world.options.randomize_pokegear else "EVENT_GOT_POKEGEAR"
 
     def has_tod(tod_item: str) -> Rule:
         if tod_item == precollected_tod:
             return Has(tod_item)
-        return Has(tod_item) & Has(pokegear_name)
+        return Has(tod_item) & Has("Pokegear")
 
     def time_of_day_rule(encounter_key: EncounterKey) -> Rule | None:
         if not world.options.unlockable_time_of_day or encounter_key.time_of_day is None:

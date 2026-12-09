@@ -70,8 +70,7 @@
     ],
     "events": [
       "EVENT_RIVAL_AZALEA_TOWN",
-      "EVENT_BEAT_AZALEA_RIVAL",
-      "EVENT_WHT_APRICORN"
+      "EVENT_BEAT_AZALEA_RIVAL"
     ],
     "signs": [
       "AzaleaTown",
@@ -2220,9 +2219,6 @@
     "johto": true,
     "exits": [
       "REGION_CHERRYGROVE_CITY"
-    ],
-    "events": [
-      "EVENT_GOT_MAP_CARD"
     ]
   },
   "REGION_HALL_OF_FAME": {
@@ -2636,9 +2632,6 @@
     ],
     "locations": [
       "EXPN_CARD"
-    ],
-    "events": [
-      "EVENT_GOT_EXPN_CARD"
     ],
     "signs": [
       "LavRadioTower1FDirectory",
@@ -3168,8 +3161,7 @@
       "POKEDEX"
     ],
     "events": [
-      "EVENT_GOT_MYSTERY_EGG_FROM_MR_POKEMON",
-      "EVENT_GOT_POKEDEX"
+      "EVENT_GOT_MYSTERY_EGG_FROM_MR_POKEMON"
     ]
   },
   "REGION_MR_PSYCHICS_HOUSE": {
@@ -3702,8 +3694,6 @@
       "MOM_SAVINGS_10"
     ],
     "events": [
-      "EVENT_GOT_POKEGEAR",
-      "EVENT_GOT_PHONE_CARD",
       "EVENT_CHANGE_DST"
     ]
   },
@@ -3786,9 +3776,6 @@
       "LUCKY_NUMBER_SHOW_1ST",
       "LUCKY_NUMBER_SHOW_2ND",
       "LUCKY_NUMBER_SHOW_3RD"
-    ],
-    "events": [
-      "EVENT_GOT_RADIO_CARD"
     ],
     "signs": [
       "RadioTower1FDirectory",
@@ -5502,11 +5489,6 @@
       "FRUITTREE_ROUTE_37_2",
       "FRUITTREE_ROUTE_37_3"
     ],
-    "events": [
-      "EVENT_BLK_APRICORN",
-      "EVENT_RED_APRICORN",
-      "EVENT_BLU_APRICORN"
-    ],
     "signs": [
       "Route37",
       "Route36TrainerTips2"
@@ -5862,10 +5844,7 @@
       "FRUITTREE_ROUTE_42_3"
     ],
     "events": [
-      "EVENT_SAW_SUICUNE_ON_ROUTE_42",
-      "EVENT_YLW_APRICORN",
-      "EVENT_PNK_APRICORN",
-      "EVENT_GRN_APRICORN"
+      "EVENT_SAW_SUICUNE_ON_ROUTE_42"
     ]
   },
   "REGION_ROUTE_42:EAST": {

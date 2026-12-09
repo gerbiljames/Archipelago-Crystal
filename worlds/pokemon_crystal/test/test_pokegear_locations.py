@@ -14,13 +14,26 @@ class ExpnCardRemoteItemsTest(PokemonCrystalTestBase):
     }
 
     def test_expn_card_requires_power(self):
+        loc = self.multiworld.get_location(EXPN, self.player)
+        self.assertIsNotNone(loc.address)
         state = CollectionState(self.multiworld)
-        for name in (EXPN, "EVENT_GOT_EXPN_CARD"):
-            loc = self.multiworld.get_location(name, self.player)
-            self.assertFalse(loc.access_rule(state), f"{name} should require power restored.")
+        self.assertFalse(loc.access_rule(state))
         state.collect(self.world.create_event("EVENT_RESTORED_POWER_TO_KANTO"), prevent_sweep=True)
-        for name in (EXPN, "EVENT_GOT_EXPN_CARD"):
-            self.assertTrue(self.multiworld.get_location(name, self.player).access_rule(state))
+        self.assertTrue(loc.access_rule(state))
+
+
+class ExpnCardVanillaPokegearTest(PokemonCrystalTestBase):
+    options = {
+        "johto_only": "off",
+        "remote_items": "false",
+        "randomize_pokegear": "false",
+    }
+
+    def test_expn_card_is_event_requiring_power(self):
+        loc = self.multiworld.get_location(EXPN, self.player)
+        self.assertIsNone(loc.address)
+        self.assertEqual(loc.item.name, "EXPN Card")
+        self.assertFalse(loc.access_rule(CollectionState(self.multiworld)))
 
 
 class ExpnCardRandomizedPokegearTest(PokemonCrystalTestBase):
