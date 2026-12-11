@@ -2,6 +2,7 @@ import logging
 import random
 from collections import Counter, defaultdict
 from dataclasses import replace
+from functools import cached_property
 from threading import Event
 from typing import ClassVar, Any
 
@@ -216,7 +217,6 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
     logic: PokemonCrystalLogic
     pokemon_pool: PokemonPool
 
-    filler_item_roller: FillerItemRoller
     grass_location_mapping: dict[str, int]
     precollected_tod: str | None
 
@@ -277,7 +277,6 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
     def generate_early(self) -> None:
         if not self.is_universal_tracker:
             adjust_options(self)
-        self.filler_item_roller = FillerItemRoller(self.random, self.options.item_pool_fill.value)
         filter_time_of_day(self)
         load_ut_slot_data(self)
         randomize_mischief(self)
@@ -1336,6 +1335,10 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
     def create_item(self, name: str) -> Item:
         if name == self.glitches_item_name: return PokemonCrystalGlitchedToken(self.player)
         return self.create_item_by_code(self.item_name_to_id[name])
+
+    @cached_property
+    def filler_item_roller(self) -> FillerItemRoller:
+        return FillerItemRoller(self.random, self.options.item_pool_fill.value)
 
     def get_filler_item_name(self) -> str:
         return item_const_name_to_label(self.filler_item_roller.roll())
