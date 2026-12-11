@@ -1,12 +1,13 @@
 import logging
 import random
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import replace
 from threading import Event
 from typing import ClassVar, Any
 
 import settings
-from BaseClasses import Tutorial, ItemClassification, MultiWorld, CollectionState, Item, Region
+from BaseClasses import Tutorial, ItemClassification, MultiWorld, CollectionState, Item, Region, \
+    LocationProgressType
 from Fill import fill_restrictive, FillError
 from worlds.AutoWorld import WebWorld, AutoLogicRegister, World
 from .battle_tower_data import BATTLE_TOWER_NUM_TRAINERS, BATTLE_TOWER_NUM_TIERS
@@ -19,7 +20,7 @@ from .evolution import randomize_evolution, evolution_in_logic
 from .fly import get_free_fly_locations, randomize_fly_destinations, fly_flag_index
 from .item_data import POKEDEX_OFFSET
 from .items import PokemonCrystalItem, create_item_label_to_code_map, ITEM_GROUPS, \
-    item_const_name_to_id, item_const_name_to_label, get_classification_override, get_random_filler_item, \
+    item_const_name_to_id, item_const_name_to_label, get_classification_override, FillerItemRoller, \
     get_random_ball, place_x_items, PokemonCrystalGlitchedToken, randomize_item_values, EVOLUTION_ITEMS
 from .level_scaling import perform_level_scaling
 from .locations import create_locations, PokemonCrystalLocation, create_location_label_to_id_map, LOCATION_GROUPS
@@ -215,7 +216,7 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
     logic: PokemonCrystalLogic
     pokemon_pool: PokemonPool
 
-    filler_pool: list[list[str]]
+    filler_item_roller: FillerItemRoller
     grass_location_mapping: dict[str, int]
     precollected_tod: str | None
 
@@ -263,7 +264,6 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
 
         self.itempool = []
         self.pre_fill_items = []
-        self.filler_pool = []
         self.grass_location_mapping = {}
         self.er_pairings = []
         self.er_entrances: list[tuple] = []
@@ -277,6 +277,7 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
     def generate_early(self) -> None:
         if not self.is_universal_tracker:
             adjust_options(self)
+        self.filler_item_roller = FillerItemRoller(self.random, self.options.item_pool_fill.value)
         filter_time_of_day(self)
         load_ut_slot_data(self)
         randomize_mischief(self)
@@ -457,7 +458,7 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
             if item_code > 0:
                 self.itempool.append(self.create_item_by_code(item_code))
             else:  # item is NO_ITEM, trainersanity checks
-                self.itempool.append(self.create_item_by_const_name(get_random_filler_item(self)))
+                self.itempool.append(self.create_item_by_const_name(self.filler_item_roller.roll()))
 
         # Guarantee at least one of each evolution item in every seed
         pool_item_names = {item.name for item in self.itempool}
@@ -502,11 +503,7 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
                     "PROGRESSIVE_ROD") for item in self.itempool]
 
         if self.options.randomize_pokedex == RandomizePokedex.option_start_with:
-            self.itempool = [
-                item if item.name != "Pokedex" else self.create_item_by_const_name(get_random_filler_item(self)) for
-                item in self.itempool]
-
-            self.push_precollected(self.create_item_by_const_name("POKEDEX"))
+            self.precollect_from_pool("Pokedex")
 
         x_items_to_remove = place_x_items(self)
         if x_items_to_remove:
@@ -526,14 +523,56 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
 
         total_trap_weight = self.options.filler_trap_percentage.value if any(trap_weights) else 0
 
-        for i in range(len(self.itempool)):
-            if self.itempool[i].classification == ItemClassification.filler:
-                if add_items:
-                    self.itempool[i] = self.create_item_by_const_name(add_items.pop())
-                elif total_trap_weight and self.random.randint(0, 100) <= total_trap_weight:
+        added_items = sorted((self.create_item_by_const_name(item_const) for item_const in add_items),
+                             key=lambda item: not item.advancement)
+        for item in added_items:
+            self.add_item_in_place_of_filler(item)
+
+        if total_trap_weight:
+            for i in range(len(self.itempool)):
+                if (self.itempool[i].classification == ItemClassification.filler
+                        and self.random.randint(0, 100) <= total_trap_weight):
                     self.itempool[i] = self.create_item(self.random.choices(trap_names, trap_weights)[0])
 
         self.multiworld.itempool.extend(self.itempool)
+
+        # The core precollects these and swaps them for filler in the multiworld's itempool, so states built from
+        # this world's itempool mustn't collect them a second time
+        items_to_remove = Counter(self.options.start_inventory_from_pool.value)
+        remaining_itempool = []
+        for item in self.itempool:
+            if items_to_remove[item.name] > 0:
+                items_to_remove[item.name] -= 1
+            else:
+                remaining_itempool.append(item)
+        self.itempool = remaining_itempool
+
+    def is_swappable_filler(self, item: PokemonCrystalItem) -> bool:
+        return not item.advancement and not item.trap and "Unique" not in item.tags
+
+    def add_item_in_place_of_filler(self, item: PokemonCrystalItem) -> None:
+        """
+        Swaps a random filler (else useful) item in the item pool for the given item, or precollects it if there's none
+        """
+        swappable_indices = [i for i, pool_item in enumerate(self.itempool) if self.is_swappable_filler(pool_item)]
+        filler_indices = [i for i in swappable_indices if not self.itempool[i].useful] or swappable_indices
+        if filler_indices:
+            self.itempool[self.random.choice(filler_indices)] = item
+        else:
+            logging.warning("Pokemon Crystal: Player %s (%s) has no room in their item pool for the %s. Starting with "
+                            "it instead.", self.player, self.player_name, item.name)
+            self.push_precollected(item)
+
+    def precollect_from_pool(self, item_name: str) -> None:
+        """
+        Precollects the named item from the item pool, and puts a filler item in its place
+        """
+        index = next((i for i, item in enumerate(self.itempool) if item.name == item_name), None)
+        if index is None:
+            self.push_precollected(self.create_item(item_name))
+            return
+        self.push_precollected(self.itempool[index])
+        self.itempool[index] = self.create_item_by_const_name(self.filler_item_roller.roll())
 
     def set_rules(self) -> None:
         set_rules(self)
@@ -611,6 +650,36 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
 
             self.logic.guaranteed_hm_access = False
             verify_hm_accessibility(self)
+
+        self.ensure_room_for_items()
+
+    def ensure_room_for_items(self) -> None:
+        """
+        Makes sure this world has at least as many locations that can hold progression as it has progression items, and
+        at least as many filler items as excluded locations, which only filler can go in. Locations excluded for being
+        after the goal stop being excluded until both fit.
+        """
+        progression_item_count = sum(1 for item in self.itempool if item.advancement)
+        filler_item_count = sum(1 for item in self.itempool if not item.advancement and not item.useful)
+        empty_locations = [loc for loc in self.get_locations() if loc.address is not None and loc.item is None]
+        excluded_locations = [loc for loc in empty_locations if loc.progress_type == LocationProgressType.EXCLUDED]
+        available_location_count = len(empty_locations) - len(excluded_locations)
+
+        restored_locations: list[str] = []
+        for location in excluded_locations:
+            if (progression_item_count <= available_location_count + len(restored_locations)
+                    and len(excluded_locations) - len(restored_locations) <= filler_item_count):
+                break
+            if location.name in self.options.exclude_locations.value:
+                continue
+            location.progress_type = LocationProgressType.DEFAULT
+            restored_locations.append(location.name)
+
+        if restored_locations:
+            logging.warning("Pokemon Crystal: Player %s (%s) doesn't have enough locations for their progression "
+                            "items or enough filler for their excluded locations, so these locations behind their "
+                            "goal are no longer excluded: %s", self.player, self.player_name,
+                            ", ".join(restored_locations))
 
     @classmethod
     def stage_generate_output(cls, multiworld: MultiWorld, output_directory: str):
@@ -1269,8 +1338,7 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
         return self.create_item_by_code(self.item_name_to_id[name])
 
     def get_filler_item_name(self) -> str:
-        item = get_random_filler_item(self)
-        return item_const_name_to_label(item)
+        return item_const_name_to_label(self.filler_item_roller.roll())
 
     def create_item_by_const_name(self, item_const: str) -> PokemonCrystalItem:
         item_code = item_const_name_to_id(item_const)
