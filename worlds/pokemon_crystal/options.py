@@ -948,7 +948,7 @@ class BreedingMethodsRequired(Choice):
     """
     Specifies which breeding methods may be logically required.
     """
-    display_name = "Breeding Method Required"
+    display_name = "Breeding Methods Required"
     default = 1
     option_none = 0
     option_with_ditto = 1
