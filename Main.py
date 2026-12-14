@@ -1,11 +1,8 @@
 import collections
 from collections.abc import Mapping
 import concurrent.futures
-import json
 import logging
 import os
-import secrets
-import string
 import tempfile
 import time
 from typing import Any
@@ -255,15 +252,6 @@ def main(args, seed=None, baked_server_options: dict[str, object] | None = None)
             er_hint_data: dict[int, dict[int, str]] = {}
             AutoWorld.call_all(multiworld, 'extend_hint_information', er_hint_data)
 
-            # Uses secrets (not the seeded RNG) so passwords aren't derivable from the seed.
-            slot_passwords: dict[int, str] = {}
-            if get_settings().generator.per_slot_passwords:
-                password_alphabet = string.ascii_letters + string.digits
-                slot_passwords = {
-                    slot: "".join(secrets.choice(password_alphabet) for _ in range(4))
-                    for slot in multiworld.player_ids
-                }
-
             def write_multidata():
                 import NetUtils
                 from NetUtils import HintStatus
@@ -364,7 +352,6 @@ def main(args, seed=None, baked_server_options: dict[str, object] | None = None)
                     "spheres": spheres,
                     "datapackage": data_package,
                     "race_mode": int(multiworld.is_race),
-                    "slot_passwords": slot_passwords,
                 }
                 # TODO: change to `"version": version_tuple` after getting better serialization
                 AutoWorld.call_all(multiworld, "modify_multidata", multidata)
@@ -397,16 +384,6 @@ def main(args, seed=None, baked_server_options: dict[str, object] | None = None)
 
         if args.spoiler:
             multiworld.spoiler.to_file(os.path.join(temp_dir, '%s_Spoiler.txt' % outfilebase))
-
-        # Written next to the zip, NOT inside it: the upload handler treats any extra file in the zip as a
-        # per-slot output and chokes parsing a slot id from the name. name is the resolved connect name.
-        if slot_passwords:
-            slot_password_export = [
-                {"slot": slot, "name": multiworld.player_name[slot], "password": password}
-                for slot, password in sorted(slot_passwords.items())
-            ]
-            with open(output_path(f'{outfilebase}_slot_passwords.json'), 'w', encoding='utf-8') as f:
-                json.dump(slot_password_export, f, ensure_ascii=False, indent=2)
 
         zipfilename = output_path(f"AP_{multiworld.seed_name}.zip")
         logger.info(f"Creating final archive at {zipfilename}")
