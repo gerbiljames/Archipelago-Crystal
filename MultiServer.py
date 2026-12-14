@@ -400,8 +400,6 @@ class Context:
 
         # init empty to satisfy linter, I suppose
         self.reduced_games_package = {}
-        # per-game encoded DataPackage JSON, built lazily and reused across clients (static for the room)
-        self._encoded_game_cache: typing.Dict[str, str] = {}
         self.checksums = {}
         self.item_name_groups = {}
         self.location_name_groups = {}
@@ -491,20 +489,6 @@ class Context:
     def broadcast(self, endpoints: typing.Iterable[Client], msgs: typing.List[dict]):
         msgs = self.dumper(msgs)
         async_start(self.broadcast_send_encoded_msgs(endpoints, msgs))
-
-    def encoded_datapackage(self, game_names: typing.Iterable[str]) -> str:
-        """Assemble a DataPackage message from per-game encoded JSON, caching each game's encoding.
-        The datapackage is static for the room's lifetime, so this avoids re-encoding the (large)
-        package for every client that requests it (the costly part of the connect rush)."""
-        cache = self._encoded_game_cache
-        parts = []
-        for name in game_names:
-            encoded = cache.get(name)
-            if encoded is None:
-                encoded = self.dumper(self.reduced_games_package[name])
-                cache[name] = encoded
-            parts.append(f"{self.dumper(name)}: {encoded}")
-        return '[{"cmd": "DataPackage", "data": {"games": {' + ", ".join(parts) + "}}}]"
 
     async def disconnect(self, endpoint: Client):
         if endpoint in self.endpoints:
@@ -1999,8 +1983,7 @@ async def process_client_cmd(ctx: Context, client: Client, args: dict):
         if ctx.compatibility == 0 and args['version'] != version_tuple:
             errors.add('IncompatibleVersion')
         if errors:
-            loggable_args = {**args, "password": "***"} if isinstance(args, dict) and args.get("password") else args
-            ctx.logger.info(f"A client connection was refused due to: {errors}, the sent connect information was {loggable_args}.")
+            ctx.logger.info(f"A client connection was refused due to: {errors}, the sent connect information was {args}.")
             await ctx.send_msgs(client, [{"cmd": "ConnectionRefused", "errors": list(errors)}])
         else:
             team, slot = ctx.connect_names[args['name']]
@@ -2041,9 +2024,11 @@ async def process_client_cmd(ctx: Context, client: Client, args: dict):
             await ctx.send_msgs(client, reply)
 
     elif cmd == "GetDataPackage":
-        requested = set(args.get("games", []))
-        game_names = [name for name in ctx.reduced_games_package if name in requested]
-        await ctx.send_encoded_msgs(client, ctx.encoded_datapackage(game_names))
+        games = {
+            name: game_data for name, game_data in ctx.reduced_games_package.items()
+            if name in set(args.get("games", []))
+        }
+        await ctx.send_msgs(client, [{"cmd": "DataPackage", "data": {"games": games}}])
 
     elif client.auth:
         if cmd == "ConnectUpdate":
