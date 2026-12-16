@@ -457,12 +457,12 @@ def create_locations(world: "PokemonCrystalWorld", regions: dict[str, Region]) -
     if (world.options.johto_trainersanity or world.options.kanto_trainersanity) and not world.is_universal_tracker:
         trainer_locations = [loc for loc in world.get_locations() if
                              "Trainersanity" in loc.tags and "Johto" in loc.tags]
-        locs_to_remove = len(trainer_locations) - world.options.johto_trainersanity.value
+        locs_to_remove = max(0, len(trainer_locations) - world.options.johto_trainersanity.value)
         remove_excess_trainersanity(trainer_locations, locs_to_remove)
 
         trainer_locations = [loc for loc in world.get_locations() if
                              "Trainersanity" in loc.tags and "Johto" not in loc.tags]
-        locs_to_remove = len(trainer_locations) - world.options.kanto_trainersanity.value
+        locs_to_remove = max(0, len(trainer_locations) - world.options.kanto_trainersanity.value)
         remove_excess_trainersanity(trainer_locations, locs_to_remove)
 
     if WildEncounterMethodsRequired.BUG_CATCHING_CONTEST in world.options.wild_encounter_methods_required or world.is_universal_tracker:
