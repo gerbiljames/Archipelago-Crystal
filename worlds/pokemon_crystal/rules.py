@@ -1637,7 +1637,8 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
         sub_uber_species = [name for name, pkmn in world.generated_pokemon.items() if pkmn.bst < 600]
 
         entrance_rules["REGION_BATTLE_TOWER_1F -> Battle Tower"] = (
-            Has("Battle Tower Ubers Pass") | HasFromListUnique(*sub_uber_species, count=3)
+            HasFromListUnique(*sub_uber_species, count=3)
+            | (Has("Battle Tower Ubers Pass") & HasFromListUnique(*world.generated_pokemon, count=3))
         )
 
         # Per-tier rules live on the parent → tier-N sub-region entrance, so the

@@ -1,3 +1,4 @@
+from BaseClasses import CollectionState
 from .bases import PokemonCrystalTestBase
 from ..battle_tower_data import BATTLE_TOWER_TRAINERS, BATTLE_TOWER_TRAINER_OFFSET, BATTLE_TOWER_NUM_TRAINERS, \
     BATTLE_TOWER_TIER_OFFSET, BATTLE_TOWER_NUM_TIERS
@@ -24,6 +25,27 @@ class BattleTowerTiersTest(PokemonCrystalTestBase):
         trainer_names = {n for n in names if n.startswith("Battle Tower -") and "Tier" not in n}
         assert len(tier_names) == BATTLE_TOWER_NUM_TIERS
         assert len(trainer_names) == 0
+
+    def can_enter(self, species, ubers_pass):
+        state = CollectionState(self.multiworld)
+        for name in species:
+            state.collect(self.world.create_event(name), prevent_sweep=True)
+        if ubers_pass:
+            state.collect(self.world.create_item("Battle Tower Ubers Pass"), prevent_sweep=True)
+        return self.multiworld.get_entrance("REGION_BATTLE_TOWER_1F -> Battle Tower", self.player).access_rule(state)
+
+    def test_entry_requires_three_species(self):
+        for ubers_pass in (False, True):
+            with self.subTest(ubers_pass=ubers_pass):
+                self.assertFalse(self.can_enter([], ubers_pass))
+                self.assertFalse(self.can_enter(["PIDGEY", "RATTATA"], ubers_pass))
+                self.assertFalse(self.can_enter(["PIDGEY", "PIDGEY", "RATTATA"], ubers_pass))
+                self.assertTrue(self.can_enter(["PIDGEY", "RATTATA", "SENTRET"], ubers_pass))
+
+    def test_ubers_only_count_with_pass(self):
+        species = ["PIDGEY", "RATTATA", "MEWTWO"]
+        self.assertFalse(self.can_enter(species, False))
+        self.assertTrue(self.can_enter(species, True))
 
 
 class BattleTowerTiersAndTrainersTest(PokemonCrystalTestBase):

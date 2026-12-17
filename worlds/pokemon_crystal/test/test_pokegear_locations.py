@@ -1,6 +1,8 @@
 from BaseClasses import CollectionState
+from test.general import setup_multiworld
 
 from .bases import PokemonCrystalTestBase
+from ..world import PokemonCrystalWorld
 
 EXPN = "Lavender Radio Tower - EXPN Card"
 
@@ -20,6 +22,19 @@ class ExpnCardRemoteItemsTest(PokemonCrystalTestBase):
         self.assertFalse(loc.access_rule(state))
         state.collect(self.world.create_event("EVENT_RESTORED_POWER_TO_KANTO"), prevent_sweep=True)
         self.assertTrue(loc.access_rule(state))
+
+    def test_pokegear_in_logic_before_entrances_connect(self):
+        multiworld = setup_multiworld(PokemonCrystalWorld,
+                                      ("generate_early", "create_regions", "create_items", "set_rules"),
+                                      seed=1, options={**self.options, "randomize_entrances": ["Gym"]})
+        state = CollectionState(multiworld)
+        state.sweep_for_advancements(multiworld.get_locations(1))
+        self.assertTrue(state.has("Pokegear", 1))
+        for loc in multiworld.get_locations(1):
+            if "Pokegear" in loc.tags:
+                with self.subTest(loc.name):
+                    self.assertIsNotNone(loc.item)
+                    self.assertTrue(loc.locked)
 
 
 class ExpnCardVanillaPokegearTest(PokemonCrystalTestBase):

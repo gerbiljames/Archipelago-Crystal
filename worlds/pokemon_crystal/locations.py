@@ -125,6 +125,7 @@ def create_locations(world: "PokemonCrystalWorld", regions: dict[str, Region]) -
                 )
                 if is_vanilla_event:
                     location.place_locked_item(world.create_event(data.items[location_data.default_item].label))
+                    location.show_in_spoiler = False
                 region.locations.append(location)
 
             if world.options.trades_required or world.is_universal_tracker:

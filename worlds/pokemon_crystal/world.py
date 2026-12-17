@@ -546,6 +546,23 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
                 remaining_itempool.append(item)
         self.itempool = remaining_itempool
 
+        if not self.is_universal_tracker:
+            self.place_remote_vanilla_items()
+
+    def place_remote_vanilla_items(self) -> None:
+        """
+        Locks unrandomized remote items in their vanilla locations. Entrance randomization needs these in logic
+        """
+        vanilla_tags = set()
+        if self.options.remote_items:
+            if not self.options.randomize_pokegear:
+                vanilla_tags.add("Pokegear")
+            if not self.options.randomize_berry_trees:
+                vanilla_tags.add("BerryTree")
+        for loc in self.get_locations():
+            if vanilla_tags.intersection(loc.tags):
+                loc.place_locked_item(self.create_item_by_code(loc.default_item_code))
+
     def is_swappable_filler(self, item: PokemonCrystalItem) -> bool:
         return not item.advancement and not item.trap and "Unique" not in item.tags
 
@@ -592,16 +609,6 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
             and self.options.johto_only != JohtoOnly.option_on):
             silver_cave = self.get_location("Visit Silver Cave")
             silver_cave.place_locked_item(self.create_item_by_code(silver_cave.default_item_code))
-
-        if self.options.remote_items and not self.options.randomize_pokegear:
-            pokegear_locations = [loc for loc in self.get_locations() if "Pokegear" in loc.tags]
-            for loc in pokegear_locations:
-                loc.place_locked_item(self.create_item_by_code(loc.default_item_code))
-
-        if self.options.remote_items and not self.options.randomize_berry_trees:
-            berry_locations = [loc for loc in self.get_locations() if "BerryTree" in loc.tags]
-            for loc in berry_locations:
-                loc.place_locked_item(self.create_item_by_code(loc.default_item_code))
 
         if self.options.randomize_badges == RandomizeBadges.option_shuffle:
             badge_items = []
