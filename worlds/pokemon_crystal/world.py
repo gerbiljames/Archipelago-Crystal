@@ -1,6 +1,7 @@
 import logging
 import random
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from dataclasses import replace
 from functools import cached_property
 from threading import Event
@@ -213,6 +214,7 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
     shop_locations_by_spheres: list[list[PokemonCrystalLocation]]
 
     itempool: list[PokemonCrystalItem]
+    remote_vanilla_locations: set[PokemonCrystalLocation]
     pre_fill_items: list[PokemonCrystalItem]
     logic: PokemonCrystalLogic
     pokemon_pool: PokemonPool
@@ -263,6 +265,7 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
         self.shop_locations_by_spheres = []
 
         self.itempool = []
+        self.remote_vanilla_locations = set()
         self.pre_fill_items = []
         self.grass_location_mapping = {}
         self.er_pairings = []
@@ -525,11 +528,12 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
         added_items = sorted((self.create_item_by_const_name(item_const) for item_const in add_items),
                              key=lambda item: not item.advancement)
         for item in added_items:
-            self.add_item_in_place_of_filler(item)
+            self.add_item_in_place_of_filler(item, added_items)
 
         if total_trap_weight:
             for i in range(len(self.itempool)):
                 if (self.itempool[i].classification == ItemClassification.filler
+                        and not any(self.itempool[i] is item for item in added_items)
                         and self.random.randint(0, 100) <= total_trap_weight):
                     self.itempool[i] = self.create_item(self.random.choices(trap_names, trap_weights)[0])
 
@@ -562,15 +566,19 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
         for loc in self.get_locations():
             if vanilla_tags.intersection(loc.tags):
                 loc.place_locked_item(self.create_item_by_code(loc.default_item_code))
+                self.remote_vanilla_locations.add(loc)
 
     def is_swappable_filler(self, item: PokemonCrystalItem) -> bool:
         return not item.advancement and not item.trap and "Unique" not in item.tags
 
-    def add_item_in_place_of_filler(self, item: PokemonCrystalItem) -> None:
+    def add_item_in_place_of_filler(self, item: PokemonCrystalItem,
+                                    protected_items: Sequence[PokemonCrystalItem] = ()) -> None:
         """
-        Swaps a random filler (else useful) item in the item pool for the given item, or precollects it if there's none
+        Swaps a random filler (else useful) item in the item pool for the given item, or precollects it if there's none.
+        Protected items are never swapped out
         """
-        swappable_indices = [i for i, pool_item in enumerate(self.itempool) if self.is_swappable_filler(pool_item)]
+        swappable_indices = [i for i, pool_item in enumerate(self.itempool) if self.is_swappable_filler(pool_item)
+                             and not any(pool_item is protected for protected in protected_items)]
         filler_indices = [i for i in swappable_indices if not self.itempool[i].useful] or swappable_indices
         if filler_indices:
             self.itempool[self.random.choice(filler_indices)] = item
@@ -666,6 +674,7 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
         after the goal stop being excluded until both fit.
         """
         progression_item_count = sum(1 for item in self.itempool if item.advancement)
+        # Filler that core creates for start_inventory_from_pool isn't counted, as it can roll useful items
         filler_item_count = sum(1 for item in self.itempool if not item.advancement and not item.useful)
         empty_locations = [loc for loc in self.get_locations() if loc.address is not None and loc.item is None]
         excluded_locations = [loc for loc in empty_locations if loc.progress_type == LocationProgressType.EXCLUDED]
