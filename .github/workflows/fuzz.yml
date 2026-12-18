@@ -5,6 +5,9 @@ on:
   pull_request:
     branches: [ pokecrystal*, future/* ]
 
+env:
+  AP_VERSION: '0.6.8'
+  PYTHON_VERSION: '3.13'
 
 jobs:
   fuzz:
@@ -13,5 +16,34 @@ jobs:
       - uses: Eijebong/ap-actions/fuzz@main
         with:
           apworld-path: worlds/pokemon_crystal
-          ap-version: '0.6.8'
-          python-version: '3.13'
+          ap-version: ${{ env.AP_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+
+  fuzz-universal-tracker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Eijebong/ap-actions/setup-ap@main
+        with:
+          version: ${{ env.AP_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: Eijebong/ap-actions/copy-apworld-source@main
+        with:
+          apworld-path: worlds/pokemon_crystal
+      - name: Get fuzzer and Universal Tracker
+        working-directory: archipelago
+        run: |
+          curl -fsSL -o fuzz.py https://raw.githubusercontent.com/Eijebong/Archipelago-fuzzer/main/fuzz.py
+          curl -fsSL -o custom_worlds/tracker.apworld https://github.com/FarisTheAncient/Archipelago/releases/latest/download/tracker.apworld
+          # Universal Tracker errors out if its default player folder is missing
+          mkdir -p Players
+      - name: Run fuzzer
+        working-directory: archipelago
+        # The hook generates each seed more than once, so allow more than the default 15s
+        run: uv run python fuzz.py -j 4 -g pokemon_crystal -r 500 -n 1 -t 45 --hook worlds.tracker.fuzzer_hook:Hook
+      - name: Upload fuzzer failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-universal-tracker-output
+          path: archipelago/fuzz_output
