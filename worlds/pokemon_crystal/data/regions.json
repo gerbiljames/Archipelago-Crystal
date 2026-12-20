@@ -22,7 +22,6 @@
       "ITEM_FROM_BUG_CATCHER_JOSH"
     ],
     "events": [
-      "EVENT_HIVE_BADGE_FROM_BUGSY",
       "EVENT_BEAT_BUGSY"
     ],
     "signs": [
@@ -286,8 +285,7 @@
       "ITEM_FROM_CLAIR"
     ],
     "events": [
-      "EVENT_BEAT_CLAIR",
-      "EVENT_RISING_BADGE_FROM_CLAIR_GYM"
+      "EVENT_BEAT_CLAIR"
     ]
   },
   "REGION_BLACKTHORN_GYM_2F": {
@@ -627,7 +625,6 @@
       "ITEM_FROM_TWINS_JO_AND_ZOE"
     ],
     "events": [
-      "EVENT_RAINBOW_BADGE_FROM_ERIKA",
       "EVENT_BEAT_ERIKA"
     ],
     "signs": [
@@ -803,7 +800,6 @@
       "ITEM_FROM_SWIMMERM_PARKER"
     ],
     "events": [
-      "EVENT_CASCADE_BADGE_FROM_MISTY",
       "EVENT_BEAT_MISTY"
     ]
   },
@@ -991,8 +987,7 @@
       "ITEM_FROM_BLACKBELT_LUNG"
     ],
     "events": [
-      "EVENT_BEAT_CHUCK",
-      "EVENT_STORM_BADGE_FROM_CHUCK"
+      "EVENT_BEAT_CHUCK"
     ]
   },
   "REGION_CIANWOOD_LUGIA_SPEECH_HOUSE": {
@@ -1296,9 +1291,6 @@
     "locations": [
       "RISING_BADGE_FROM_CLAIR_SHRINE",
       "TM24_DRAGONBREATH_SHRINE"
-    ],
-    "events": [
-      "EVENT_RISING_BADGE_FROM_CLAIR"
     ]
   },
   "REGION_DRAGONS_DEN_1F:UPPER": {
@@ -1464,7 +1456,6 @@
       "ITEM_FROM_MEDIUM_GRACE"
     ],
     "events": [
-      "EVENT_FOG_BADGE_FROM_MORTY",
       "EVENT_BEAT_MORTY"
     ],
     "signs": [
@@ -1736,7 +1727,6 @@
       "ITEM_FROM_CAMPER_BARRY"
     ],
     "events": [
-      "EVENT_SOUL_BADGE_FROM_JANINE",
       "EVENT_BEAT_JANINE"
     ],
     "signs": [
@@ -2033,7 +2023,6 @@
       "ITEM_FROM_BEAUTY_SAMANTHA"
     ],
     "events": [
-      "EVENT_PLAIN_BADGE_FROM_WHITNEY",
       "EVENT_BEAT_WHITNEY"
     ],
     "signs": [
@@ -2716,7 +2705,6 @@
       "ITEM_FROM_BOARDER_DOUGLAS"
     ],
     "events": [
-      "EVENT_GLACIER_BADGE_FROM_PRYCE",
       "EVENT_BEAT_PRYCE"
     ],
     "signs": [
@@ -3331,7 +3319,6 @@
       "ITEM_FROM_JASMINE"
     ],
     "events": [
-      "EVENT_MINERAL_BADGE_FROM_JASMINE",
       "EVENT_BEAT_JASMINE"
     ]
   },
@@ -3634,7 +3621,6 @@
       "ITEM_FROM_CAMPER_JERRY"
     ],
     "events": [
-      "EVENT_BOULDER_BADGE_FROM_BROCK",
       "EVENT_BEAT_BROCK"
     ],
     "signs": [
@@ -6673,7 +6659,6 @@
       "ITEM_FROM_SABRINA"
     ],
     "events": [
-      "EVENT_MARSH_BADGE_FROM_SABRINA",
       "EVENT_BEAT_SABRINA"
     ]
   },
@@ -6752,7 +6737,6 @@
       "ITEM_FROM_BLAINE"
     ],
     "events": [
-      "EVENT_VOLCANO_BADGE_FROM_BLAINE",
       "EVENT_BEAT_BLAINE"
     ]
   },
@@ -7838,7 +7822,6 @@
       "ITEM_FROM_JUGGLER_HORTON"
     ],
     "events": [
-      "EVENT_THUNDER_BADGE_FROM_LTSURGE",
       "EVENT_BEAT_LTSURGE"
     ],
     "signs": [
@@ -8101,8 +8084,7 @@
       "ITEM_FROM_BIRD_KEEPER_ABE"
     ],
     "events": [
-      "EVENT_BEAT_FALKNER",
-      "EVENT_ZEPHYR_BADGE_FROM_FALKNER"
+      "EVENT_BEAT_FALKNER"
     ],
     "signs": [
       "VioletGymStatueLeft",
@@ -8198,7 +8180,6 @@
       "ITEM_FROM_BLUE"
     ],
     "events": [
-      "EVENT_EARTH_BADGE_FROM_BLUE",
       "EVENT_BEAT_BLUE"
     ]
   },

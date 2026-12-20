@@ -151,8 +151,10 @@ def perform_level_scaling(multiworld: MultiWorld):
             sphere_locations |= newly_reachable
 
             for loc in newly_reachable:
+                is_battle_event = (loc.game == data.manifest.game and loc.item
+                                   and loc.item.name in BATTLE_EVENTS)
                 if ((loc.is_event or loc in remote_vanilla_locations)
-                        and loc.item and loc.item.name not in BATTLE_EVENTS):
+                        and loc.item and not is_battle_event):
                     collected_locations.add(loc)
                     state.collect(loc.item, True, loc)
 
