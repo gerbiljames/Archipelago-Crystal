@@ -5,7 +5,8 @@ from BaseClasses import CollectionState
 from rule_builder.rules import Has, HasAll, HasAny, HasFromListUnique, HasGroupUnique, True_, False_, And, Or, \
     CanReachRegion, CanReachLocation
 from worlds.generic.Rules import CollectionRule
-from .battle_tower_data import BATTLE_TOWER_NUM_TIERS, BATTLE_TOWER_UBERS_TIER
+from .battle_tower_data import BATTLE_TOWER_NUM_TIERS, BATTLE_TOWER_PARTY_SIZE, BATTLE_TOWER_UBERS_BST, \
+    BATTLE_TOWER_UBERS_TIER
 from .logic_rules import HasNPokemon, HasDexCount, HasSpeciesDex, HasRequestSlot, HasTradeRequest, GlitchedLogic, \
     CanUseHM, CanUseFieldMove, HasHMBadge, HasGyms, BADGE_ITEMS, CrystalRule
 from .data import data, EvolutionType, EvolutionData, FishingRodType, EncounterKey, LogicalAccess, EncounterType, \
@@ -1634,11 +1635,12 @@ def set_rules(world: "PokemonCrystalWorld") -> None:
         pool_size = len(milestones)
         progressive = world.options.battle_tower_progressive_tier_unlocks
 
-        sub_uber_species = [name for name, pkmn in world.generated_pokemon.items() if pkmn.bst < 600]
+        sub_uber_species = [name for name, pkmn in world.generated_pokemon.items() if pkmn.bst < BATTLE_TOWER_UBERS_BST]
 
         entrance_rules["REGION_BATTLE_TOWER_1F -> Battle Tower"] = (
-            HasFromListUnique(*sub_uber_species, count=3)
-            | (Has("Battle Tower Ubers Pass") & HasFromListUnique(*world.generated_pokemon, count=3))
+            HasFromListUnique(*sub_uber_species, count=BATTLE_TOWER_PARTY_SIZE)
+            | (Has("Battle Tower Ubers Pass")
+               & HasFromListUnique(*world.generated_pokemon, count=BATTLE_TOWER_PARTY_SIZE))
         )
 
         # Per-tier rules live on the parent → tier-N sub-region entrance, so the
