@@ -290,8 +290,7 @@ ROM_PATCHES: list[RomPatch] = [
     ]),
     # elevators identified the current floor by map only, mixing up floors whose doors lead to the same map
     RomPatch("Elevator floor lookup matches the door", [
-        # bank $77 free space: b = floor whose door is the closest at or before wBackupWarpNumber
-        # (double doors only store one of their warps)
+        # bank $77 free space: b = floor with the closest door at or before wBackupWarpNumber (double doors store one warp)
         RomPatchEntry(0x77, 0x7300, [
             0xcd, 0x61, 0x63,  # call FindCurrentElevatorFloor.SetupFloorPointer ; c = floor count, hl = first floor
             0xf0, 0x95,        # ldh a, [hMapEntryMethod]

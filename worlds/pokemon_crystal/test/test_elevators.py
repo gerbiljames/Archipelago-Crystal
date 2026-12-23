@@ -41,12 +41,16 @@ def _lift_floors(world):
 def _find_lift_floor(floors, backup, entering):
     """The ROM's floor lookup: the closest door at or before the one used, else the first floor on that map."""
     warp, *map_id = backup
-    doors = [(entry if entering else exit_, label) for label, exit_, entry in floors]
-    on_map = [(door[0], label) for door, label in doors if list(door[1:]) == map_id]
-    before = [candidate for candidate in on_map if candidate[0] <= warp]
-    if before:
-        return max(before, key=lambda candidate: candidate[0])[1]
-    return on_map[0][1] if on_map else None
+    found, best = None, 0
+    for label, exit_, entry in floors:
+        door = entry if entering else exit_
+        if list(door[1:]) == map_id and best <= door[0] <= warp:
+            found, best = label, door[0]
+    if found:
+        return found
+    by_map = [label for label, _exit, entry in floors if list(entry[1:]) == map_id] \
+        + [label for label, exit_, _entry in floors if list(exit_[1:]) == map_id]
+    return by_map[0] if by_map else floors[0][0]
 
 
 def _lift_entry_failures(world):
