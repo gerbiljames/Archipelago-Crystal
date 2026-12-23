@@ -1,7 +1,7 @@
 import logging
 import random
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection
 from dataclasses import replace
 from functools import cached_property
 from threading import Event
@@ -527,13 +527,14 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
 
         added_items = sorted((self.create_item_by_const_name(item_const) for item_const in add_items),
                              key=lambda item: not item.advancement)
+        added_ids = {id(item) for item in added_items}
         for item in added_items:
-            self.add_item_in_place_of_filler(item, added_items)
+            self.add_item_in_place_of_filler(item, added_ids)
 
         if total_trap_weight:
             for i in range(len(self.itempool)):
                 if (self.itempool[i].classification == ItemClassification.filler
-                        and not any(self.itempool[i] is item for item in added_items)
+                        and id(self.itempool[i]) not in added_ids
                         and self.random.randint(0, 100) <= total_trap_weight):
                     self.itempool[i] = self.create_item(self.random.choices(trap_names, trap_weights)[0])
 
@@ -572,13 +573,13 @@ class PokemonCrystalWorld(EntranceRandoMixin, World):
         return not item.advancement and not item.trap and "Unique" not in item.tags
 
     def add_item_in_place_of_filler(self, item: PokemonCrystalItem,
-                                    protected_items: Sequence[PokemonCrystalItem] = ()) -> None:
+                                    protected_ids: Collection[int] = ()) -> None:
         """
         Swaps a random filler (else useful) item in the item pool for the given item, or precollects it if there's none.
         Protected items are never swapped out
         """
         swappable_indices = [i for i, pool_item in enumerate(self.itempool) if self.is_swappable_filler(pool_item)
-                             and not any(pool_item is protected for protected in protected_items)]
+                             and id(pool_item) not in protected_ids]
         filler_indices = [i for i in swappable_indices if not self.itempool[i].useful] or swappable_indices
         if filler_indices:
             self.itempool[self.random.choice(filler_indices)] = item
