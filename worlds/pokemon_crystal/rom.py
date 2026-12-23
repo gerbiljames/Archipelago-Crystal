@@ -802,7 +802,9 @@ def generate_output(world: "PokemonCrystalWorld", output_directory: str, patch: 
             if location.address < POKEDEX_OFFSET:
                 from BaseClasses import ItemClassification
                 item_flag = location.address
-                player_name = world.multiworld.player_name[location.item.player].upper()
+                # own items only get here with remote_items on; rom_patches.py checks for the lowercase "you"
+                player_name = ("you" if location.item.player == world.player
+                               else world.multiworld.player_name[location.item.player].upper())
                 item_name = location.item.name.upper()
                 cls = location.item.classification
                 if cls & ItemClassification.trap:
